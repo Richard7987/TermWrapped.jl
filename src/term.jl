@@ -14,6 +14,10 @@ const ORANGE = (236, 124, 56)
 const RED = (226, 72, 64)
 const PALETTE = [RED, GREEN, YELLOW, BLUE, PURPLE, CYAN, ORANGE, FG]
 const USE_COLOR = Ref(true)
+const IDIOMA = Ref(:es)
+
+"""El texto en el idioma activo (`--idioma es` o `--idioma en`)."""
+L(es, en) = IDIOMA[] == :en ? en : es
 
 function paint(s, c::RGB; bold = false)
     USE_COLOR[] || return string(s)

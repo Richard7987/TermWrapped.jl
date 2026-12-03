@@ -1,7 +1,7 @@
 # TermWrapped.jl
 
-Tu año en música desde [ListenBrainz](https://listenbrainz.org), en la terminal, en imágenes y en
-videos para Instagram.
+Tu año en música desde [ListenBrainz](https://listenbrainz.org): en la terminal, en imágenes y en
+videos para Instagram. En español o en inglés.
 
 <p align="center">
   <img src="docs/wrapped.gif" width="270" alt="Video con todas las pantallas">
@@ -9,8 +9,8 @@ videos para Instagram.
 
 ![Las 13 pantallas en formato de historia](docs/pantallas.png)
 
-Hechas con `wrapped --demo` (datos inventados). El video completo en calidad original:
-[docs/wrapped.mp4](docs/wrapped.mp4).
+Hechas con `wrapped --demo` (datos inventados). Con una cuenta real, cada pantalla toma su color
+de las portadas y fotos de lo que escuchaste. Video completo: [docs/wrapped.mp4](docs/wrapped.mp4).
 
 ## Instalar
 
@@ -33,12 +33,22 @@ wrapped TU_USUARIO --video videos       # MP4 animados por pantalla y uno comple
 wrapped --demo                          # datos inventados, sin internet
 ```
 
-`wrapped --ayuda` muestra todas las opciones (`--formato post`, `--tz`, `--escala 2`, …).
+`wrapped --ayuda` muestra todas las opciones (`--formato post`, `--tz`, `--escala 2`, `--idioma en`, …).
 
 ## Datos
 
 Escuchas de ListenBrainz; géneros, país, año y portadas de MusicBrainz, Cover Art Archive y
 Wikidata. Todo se guarda en `~/.cache/termwrapped/`.
+
+## English
+
+```sh
+wrapped YOUR_USER --lang en                    # terminal
+wrapped YOUR_USER --lang en --png images       # Instagram stories, 1080×1920
+wrapped YOUR_USER --lang en --video videos     # animated MP4s
+```
+
+The language follows `LANG` by default. `wrapped --lang en --help` lists every option.
 
 ## Desarrollo
 

@@ -335,7 +335,7 @@ function shade_grid(cr, w::Wrapped; accent, t0 = 0.0)
             tdraw(cr, gx + hh * cell, y, string(hh), GRIS, lpx; alpha = appear(t, t0))
         end
         gy = y + 40
-        for (d, name) in enumerate(["L", "M", "X", "J", "V", "S", "D"])
+        for (d, name) in enumerate(L(["L", "M", "X", "J", "V", "S", "D"], ["M", "T", "W", "T", "F", "S", "S"]))
             tdraw(cr, X0, gy + (d - 1) * cell + 0.2cell, name, GRIS, lpx; alpha = appear(t, t0))
             for hh in 1:24
                 p = appear(t, t0 + 0.03(hh - 1))
@@ -345,8 +345,8 @@ function shade_grid(cr, w::Wrapped; accent, t0 = 0.0)
         p = appear(t, t0 + 0.8)
         p <= 0 && return
         ly = gy + 7cell + 30
-        tdraw(cr, X0, ly, "menos", GRIS, lpx; alpha = p)
-        x = X0 + tsize(cr, "menos ", lpx)[1]
+        tdraw(cr, X0, ly, L("menos", "less"), GRIS, lpx; alpha = p)
+        x = X0 + tsize(cr, L("menos ", "less "), lpx)[1]
         C.save(cr)
         C.translate(cr, 0, -0.1cell)
         for l in 1:4
@@ -354,7 +354,7 @@ function shade_grid(cr, w::Wrapped; accent, t0 = 0.0)
             x += cell
         end
         C.restore(cr)
-        tdraw(cr, x + 6, ly, "más", GRIS, lpx; alpha = p)
+        tdraw(cr, x + 6, ly, L("más", "more"), GRIS, lpx; alpha = p)
     end)
 end
 
@@ -380,9 +380,10 @@ function scene(cr, w::Wrapped, i, imgs, a)
     items = Item[]
     add!(it) = push!(items, it)
     if k == "inicio"
-        rows = [("escuchas", fmt(w.listens)), ("artistas", fmt(w.n_artists)), ("canciones", fmt(w.n_tracks))]
-        isempty(w.first_listen[2]) || push!(rows, ("desde", fecha(Date(w.first_listen[1]))))
-        push!(rows, ("hasta", fecha(w.until)))
+        rows = [(L("escuchas", "listens"), fmt(w.listens)), (L("artistas", "artists"), fmt(w.n_artists)),
+                (L("canciones", "tracks"), fmt(w.n_tracks))]
+        isempty(w.first_listen[2]) || push!(rows, (L("desde", "from"), fecha(Date(w.first_listen[1]))))
+        push!(rows, (L("hasta", "to"), fecha(w.until)))
         kw = maximum(r -> tsize(cr, r[1], 34)[1], rows) + 40
         for (key, v) in rows
             t0 = next!(c, 0.08)
@@ -395,18 +396,20 @@ function scene(cr, w::Wrapped, i, imgs, a)
         add!(spring())
         add!(pixels(string(w.year), a; p = 60, t0 = next!(c, 0.7)))
         add!(vspace(30))
-        add!(line(cr, Seg[("wrapped de ", FG, false), (w.user, a, true)]; px = 44, t0 = next!(c)))
+        add!(line(cr, Seg[(L("wrapped de ", "wrapped for "), FG, false), (w.user, a, true)]; px = 44, t0 = next!(c)))
         add!(spring())
     elseif k == "minutos"
         add!(line(cr, fmt(w.minutes), GRIS; px = 28, t0 = next!(c, 0.3)))
         add!(spring())
         add!(bignum(cr, w.minutes, a; px = 300, t0 = next!(c, 1.2)))
-        add!(line(cr, "minutos.", FG; bold = true, px = 64, t0 = next!(c, 0.3)))
+        add!(line(cr, L("minutos.", "minutes."), FG; bold = true, px = 64, t0 = next!(c, 0.3)))
         h = w.minutes / 60
-        add!(line(cr, "$(fmt(round(Int, h))) horas.", FG; px = 44, t0 = next!(c)))
-        add!(line(cr, "$(round(h / 24; digits = 1)) días sin pausa.", FG; px = 44, t0 = next!(c)))
+        add!(line(cr, L("$(fmt(round(Int, h))) horas.", "$(fmt(round(Int, h))) hours."), FG; px = 44, t0 = next!(c)))
+        add!(line(cr, L("$(round(h / 24; digits = 1)) días sin pausa.", "$(round(h / 24; digits = 1)) days nonstop."), FG;
+                  px = 44, t0 = next!(c)))
         m = round(Int, 100w.measured_share)
-        m < 100 && add!(line(cr, "duración real en el $m% de las escuchas", GRIS; px = 26, t0 = next!(c)))
+        m < 100 && add!(line(cr, L("duración real en el $m% de las escuchas", "real length for $m% of listens"), GRIS;
+                             px = 26, t0 = next!(c)))
         add!(spring())
         t, track, artist = w.first_listen
         if !isempty(track)
@@ -414,7 +417,7 @@ function scene(cr, w::Wrapped, i, imgs, a)
             add!(line(cr, "\$ head -1", GRIS; px = 28, t0 = next!(c)))
             add!(line(cr, "$(fecha(Date(t))), $(hora(t))", a; bold = true, px = 34, gap = 0.2, t0 = next!(c)))
             add!(line(cr, fit(cr, "$track — $artist", XW, 34), FG; px = 34, gap = 0.2, t0 = next!(c)))
-            add!(line(cr, "tu primera canción del año", GRIS; px = 28, t0 = next!(c)))
+            add!(line(cr, L("tu primera canción del año", "your first song of the year"), GRIS; px = 28, t0 = next!(c)))
         end
     elseif k in ("artistas", "canciones")
         list = k == "artistas" ? [(n, "", v, "artist:$n") for (n, v) in w.top_artists] :
@@ -424,13 +427,16 @@ function scene(cr, w::Wrapped, i, imgs, a)
         add!(pic(img_or_none(imgs, key), 640; t0 = next!(c, 0.4), label = n1, accent = a))
         add!(vspace(40))
         add!(bignum(cr, v1, a; px = 150, t0 = next!(c, 1.2),
-                    side = (k == "artistas" ? "escuchas" : "veces", "$(pct(v1, w.listens))% de tu año")))
+                    side = (k == "artistas" ? L("escuchas", "listens") : L("veces", "times"),
+                            L("$(pct(v1, w.listens))% de tu año", "$(pct(v1, w.listens))% of your year"))))
         add!(line(cr, fit(cr, n1, XW, 52; bold = true), FG; bold = true, px = 52, gap = 0.15, t0 = next!(c)))
         isempty(sub) || add!(line(cr, fit(cr, sub, XW, 34), GRIS; px = 34, t0 = next!(c)))
         add!(spring())
         rest = [(fmt(x[3]), isempty(x[2]) ? x[1] : "$(x[1]) — $(x[2])") for x in list[2:min(5, end)]]
         add!(uniq(cr, rest; accent = a, highlight = 0, t0 = next!(c, 0.4)))
-        add!(line(cr, "$(fmt(k == "artistas" ? w.n_artists : w.n_tracks)) $k en total.", GRIS; px = 28, t0 = next!(c)))
+        total = fmt(k == "artistas" ? w.n_artists : w.n_tracks)
+        noun = k == "artistas" ? L("artistas", "artists") : L("canciones", "tracks")
+        add!(line(cr, L("$total $noun en total.", "$total $noun in total."), GRIS; px = 28, t0 = next!(c)))
     elseif k == "álbumes"
         isempty(w.top_albums) && return items
         top4 = first(w.top_albums, 4)
@@ -439,28 +445,30 @@ function scene(cr, w::Wrapped, i, imgs, a)
         add!(vspace(48))
         add!(uniq(cr, [(fmt(x[3]), "$(x[1]) — $(x[2])") for x in top4]; accent = a, t0 = next!(c, 0.4)))
         add!(spring())
-        add!(line(cr, "$(fmt(w.n_albums)) álbumes en total.", GRIS; px = 28, t0 = next!(c)))
+        add!(line(cr, L("$(fmt(w.n_albums)) álbumes en total.", "$(fmt(w.n_albums)) albums in total."), GRIS; px = 28, t0 = next!(c)))
     elseif k == "géneros"
-        isempty(w.genres) && return [line(cr, "MusicBrainz no tiene géneros para tus canciones.", GRIS)]
+        isempty(w.genres) && return [line(cr, L("MusicBrainz no tiene géneros para tus canciones.",
+                                                "MusicBrainz has no genres for your tracks."), GRIS)]
         g1, n1 = w.genres[1]
         G = uppercase(g1)
         add!(fits_pixels(G, 26) ? pixels(G, a; p = 70, t0 = next!(c, 0.7)) :
              bigtext_item(cr, g1, a; px = 150, t0 = next!(c)))
         add!(vspace(20))
-        add!(line(cr, Seg[("$(pct(n1, w.genre_listens))%", FG, true), (" de lo que tiene género.", FG, false)];
+        add!(line(cr, Seg[("$(pct(n1, w.genre_listens))%", FG, true), (L(" de lo que tiene género.", " of everything with a genre."), FG, false)];
                   px = 38, t0 = next!(c)))
         add!(spring())
         top6 = first(w.genres, 6)
         vals = [pct(n, w.genre_listens) for n in last.(top6)]
         add!(tbars(cr, first.(top6), vals, ["$v%" for v in vals]; accent = a, t0 = next!(c, 0.5)))
         add!(spring())
-        add!(line(cr, "$(pct(w.genre_listens, w.listens))% de tus escuchas tiene género en MusicBrainz.", GRIS;
+        add!(line(cr, L("$(pct(w.genre_listens, w.listens))% de tus escuchas tiene género en MusicBrainz.",
+                        "$(pct(w.genre_listens, w.listens))% of your listens have a genre in MusicBrainz."), GRIS;
                   px = 26, t0 = next!(c)))
     elseif k == "edad"
-        w.median_year == 0 && return [line(cr, "No encontré años de lanzamiento.", GRIS)]
+        w.median_year == 0 && return [line(cr, L("No encontré años de lanzamiento.", "No release years found."), GRIS)]
         add!(bignum(cr, musical_age(w), a; fmtf = string, px = 320, t0 = next!(c, 1.0)))
-        add!(line(cr, "escuchas como alguien que", FG; px = 40, gap = 0.15, t0 = next!(c)))
-        add!(line(cr, Seg[("tenía 17 en ", FG, false), (string(w.median_year), a, true), (".", FG, false)];
+        add!(line(cr, L("escuchas como alguien que", "you listen like someone"), FG; px = 40, gap = 0.15, t0 = next!(c)))
+        add!(line(cr, Seg[(L("tenía 17 en ", "who was 17 in "), FG, false), (string(w.median_year), a, true), (".", FG, false)];
                   px = 40, t0 = next!(c)))
         add!(spring())
         decs = filter(p -> pct(p.second, w.dated_listens) > 0, w.decades)
@@ -469,55 +477,60 @@ function scene(cr, w::Wrapped, i, imgs, a)
                    highlight = argmax(vals), t0 = next!(c, 0.5)))
         add!(spring())
         y, n = w.top_year
-        add!(line(cr, Seg[("año más escuchado: ", GRIS, false), (string(y), FG, true), (" ($(fmt(n)) escuchas)", GRIS, false)];
+        add!(line(cr, Seg[(L("año más escuchado: ", "most played year: "), GRIS, false), (string(y), FG, true),
+                          (L(" ($(fmt(n)) escuchas)", " ($(fmt(n)) listens)"), GRIS, false)];
                   px = 28, t0 = next!(c)))
     elseif k == "reloj"
         pk = peak(w)
         add!(bigtext_item(cr, lpad(pk.hour, 2, '0') * ":00", a; px = 260, t0 = next!(c, 0.3)))
-        add!(line(cr, Seg[("los ", FG, false), (plural_dia(pk.day), a, true), (", sobre todo.", FG, false)]; px = 42, t0 = next!(c)))
+        add!(line(cr, Seg[(L("los ", "mostly on "), FG, false), (plural_dia(pk.day), a, true), (L(", sobre todo.", "."), FG, false)];
+                  px = 42, t0 = next!(c)))
         add!(spring())
         add!(shade_grid(cr, w; accent = a, t0 = next!(c, 1.0)))
         add!(spring())
-        add!(line(cr, Seg[("$(round(Int, 100night_share(w)))%", FG, true), (" entre 22:00 y 05:00.", FG, false)];
+        add!(line(cr, Seg[("$(round(Int, 100night_share(w)))%", FG, true), (L(" entre 22:00 y 05:00.", " between 22:00 and 05:00."), FG, false)];
                   px = 34, t0 = next!(c)))
     elseif k == "meses"
         rec = record_month(w)
         act = active_months(w)
         add!(bigtext_item(cr, rec.name, a; px = 180, t0 = next!(c, 0.3)))
-        add!(line(cr, "$(fmt(rec.listens)) escuchas, tu mes más intenso.", FG; px = 36, t0 = next!(c)))
+        add!(line(cr, L("$(fmt(rec.listens)) escuchas, tu mes más intenso.", "$(fmt(rec.listens)) listens, your busiest month."), FG;
+                  px = 36, t0 = next!(c)))
         add!(spring())
-        add!(tbars(cr, lowercase.(MESES_CORTOS[act]), w.months[act], fmt.(w.months[act]); accent = a,
+        add!(tbars(cr, meses_cortos()[act], w.months[act], fmt.(w.months[act]); accent = a,
                    highlight = rec.index - first(act) + 1, notes = w.month_artist[act], px = 30, t0 = next!(c, 0.6)))
         add!(spring())
     elseif k == "países"
-        isempty(w.countries) && return [line(cr, "MusicBrainz no tiene el país de tus artistas.", GRIS)]
-        add!(bignum(cr, length(w.countries), a; fmtf = string, px = 260, t0 = next!(c, 1.0), side = ("países", "")))
+        isempty(w.countries) && return [line(cr, L("MusicBrainz no tiene el país de tus artistas.",
+                                                   "MusicBrainz has no country for your artists."), GRIS)]
+        add!(bignum(cr, length(w.countries), a; fmtf = string, px = 260, t0 = next!(c, 1.0), side = (L("países", "countries"), "")))
         add!(spring())
         total = sum(x[2] for x in w.countries)
         rows = first(w.countries, 8)
         add!(uniq(cr, [("$(pct(x[2], total))%", x[1]) for x in rows]; accent = a,
                   note = ["$(x[3]) art." for x in rows], t0 = next!(c, 0.5)))
         add!(spring())
-        w.home_listens > 0 && add!(line(cr, Seg[("hecho en $(w.home): ", GRIS, false), (fmt(w.home_listens), FG, true),
-                                                (" escuchas de $(w.home_artists) artistas", GRIS, false)];
+        w.home_listens > 0 && add!(line(cr, Seg[(L("hecho en $(w.home): ", "made in $(w.home): "), GRIS, false), (fmt(w.home_listens), FG, true),
+                                                (L(" escuchas de $(w.home_artists) artistas", " listens from $(w.home_artists) artists"), GRIS, false)];
                                         px = 28, t0 = next!(c)))
     elseif k == "fechas"
         n, d1, d2 = w.streak
-        add!(line(cr, "racha más larga", GRIS; px = 28, gap = 0.2, t0 = next!(c)))
-        add!(line(cr, "$n días seguidos", a; bold = true, px = 72, gap = 0.1, t0 = next!(c)))
+        add!(line(cr, L("racha más larga", "longest streak"), GRIS; px = 28, gap = 0.2, t0 = next!(c)))
+        add!(line(cr, L("$n días seguidos", "$n days in a row"), a; bold = true, px = 72, gap = 0.1, t0 = next!(c)))
         add!(line(cr, "$(fecha(d1)) → $(fecha(d2))", FG; px = 34, t0 = next!(c)))
         add!(spring())
         tr, ar, d, kk = w.obsession
         if kk > 1
-            add!(line(cr, "un solo día", GRIS; px = 28, gap = 0.2, t0 = next!(c)))
+            add!(line(cr, L("un solo día", "a single day"), GRIS; px = 28, gap = 0.2, t0 = next!(c)))
             add!(line(cr, fit(cr, tr, XW, 72; bold = true), a; bold = true, px = 72, gap = 0.1, t0 = next!(c)))
-            add!(line(cr, fit(cr, "$kk veces el $(fecha(d)) · $ar", XW, 34), FG; px = 34, t0 = next!(c)))
+            add!(line(cr, fit(cr, L("$kk veces el $(fecha(d)) · $ar", "$kk times on $(fecha(d)) · $ar"), XW, 34), FG;
+                      px = 34, t0 = next!(c)))
             add!(spring())
         end
         if !isempty(w.discoveries)
-            add!(line(cr, "llegaron este año y se quedaron", GRIS; px = 28, t0 = next!(c)))
+            add!(line(cr, L("llegaron este año y se quedaron", "arrived this year and stayed"), GRIS; px = 28, t0 = next!(c)))
             add!(uniq(cr, [(fmt(x[3]), x[1]) for x in w.discoveries]; accent = a,
-                      note = ["desde $(fecha(x[2]))" for x in w.discoveries], px = 30, t0 = next!(c, 0.4)))
+                      note = [L("desde ", "since ") * fecha(x[2]) for x in w.discoveries], px = 30, t0 = next!(c, 0.4)))
         end
     elseif k == "whoami"
         title, detail, badges = personality(w)
@@ -532,9 +545,7 @@ function scene(cr, w::Wrapped, i, imgs, a)
     elseif k == "resumen"
         pk = peak(w)
         a1 = isempty(w.top_artists) ? "—" : w.top_artists[1].first
-        info = [("minutos", fmt(w.minutes)), ("artistas", fmt(w.n_artists)), ("top", a1),
-                ("género", isempty(w.genres) ? "—" : w.genres[1].first), ("edad", string(musical_age(w))),
-                ("pico", "$(lpad(pk.hour, 2, '0')):00, $(pk.day)"), ("racha", "$(w.streak[1]) días")]
+        info = summary_info(w)
         t0 = next!(c, 0.5)
         photo = img_or_none(imgs, "artist:$a1")
         add!(Item(380, (cr, y, t) -> begin
@@ -556,7 +567,7 @@ function scene(cr, w::Wrapped, i, imgs, a)
         t1 = next!(c, 0.6)
         half = XW / 2 - 16
         add!(Item(56 + 52 * 5, (cr, y, t) -> begin
-            for (col, (title, list)) in enumerate((("artistas", arts), ("canciones", trks)))
+            for (col, (title, list)) in enumerate(((L("artistas", "artists"), arts), (L("canciones", "tracks"), trks)))
                 x = X0 + (col - 1) * (half + 32)
                 tdraw(cr, x, y, title, a, 30; bold = true, alpha = appear(t, t1))
                 for (j, s) in enumerate(list)
@@ -590,7 +601,7 @@ end
 function wrap_px(cr, s, maxw, px)
     lines = String[]
     cur = ""
-    for wd in split(replace(s, " | " => " |\0", "head -" => "head\0-"), ' ')
+    for wd in split(replace(s, " | " => " |\0", "head -" => "head\0-", "sort -rn" => "sort\0-rn", "uniq -c" => "uniq\0-c"), ' ')
         wd = replace(wd, '\0' => ' ')
         cand = isempty(cur) ? wd : cur * " " * wd
         if tsize(cr, cand, px)[1] > maxw && !isempty(cur)
@@ -604,7 +615,7 @@ function wrap_px(cr, s, maxw, px)
 end
 
 function prepare(cr, w::Wrapped, i, imgs; formato = "historia", escala = 1, accents = slide_accents(w, imgs))
-    haskey(FORMATOS, formato) || error("formato desconocido: $formato (usa historia, post o cuadrado)")
+    haskey(FORMATOS, formato) || error(L("formato desconocido: $formato (usa historia, post o cuadrado)", "unknown format: $formato (use story, post or square)"))
     W0, H0 = FORMATOS[formato]
     margin = round(H0 * 0.058)
     cmd_px = 28.0
@@ -682,7 +693,7 @@ Guarda la diapositiva `i` como PNG listo para Instagram (el último cuadro de la
 function render_png(w::Wrapped, i, path; formato = "historia", escala = 1, imgs = Dict{String,Any}(),
                     accents = slide_accents(w, imgs))
     W0, H0 = get(FORMATOS, formato, (0, 0))
-    W0 == 0 && error("formato desconocido: $formato (usa historia, post o cuadrado)")
+    W0 == 0 && error(L("formato desconocido: $formato (usa historia, post o cuadrado)", "unknown format: $formato (use story, post or square)"))
     _, surf, cr = new_canvas(round(Int, W0 * escala), round(Int, H0 * escala))
     fr = prepare(cr, w, i, imgs; formato, escala, accents)
     draw_frame!(cr, w, i, fr, DURACION + 10)
@@ -711,7 +722,7 @@ function export_png(w::Wrapped, dir; formato = "historia", escala = 1, imgs = no
     accents = slide_accents(w, imgs)
     with_color() do
         map(eachindex(SLIDES)) do i
-            log("dibujando $(ARCHIVOS[i]).png ($i/$(length(SLIDES)))")
+            log(L("dibujando ", "drawing ") * "$(ARCHIVOS[i]).png ($i/$(length(SLIDES)))")
             render_png(w, i, joinpath(dir, ARCHIVOS[i] * ".png"); formato, escala, imgs, accents)
         end
     end
@@ -743,14 +754,14 @@ Un MP4 animado por diapositiva (para historias) y `00-completo.mp4` con todas se
 function export_video(w::Wrapped, dir; formato = "historia", duracion = DURACION, imgs = nothing,
                       log = msg -> nothing)
     imgs = imgs === nothing ? load_images(w; log) : imgs
-    haskey(FORMATOS, formato) || error("formato desconocido: $formato (usa historia, post o cuadrado)")
+    haskey(FORMATOS, formato) || error(L("formato desconocido: $formato (usa historia, post o cuadrado)", "unknown format: $formato (use story, post or square)"))
     mkpath(dir)
     accents = slide_accents(w, imgs)
     n = length(SLIDES)
     files = [joinpath(dir, ARCHIVOS[i] * ".mp4") for i in 1:n]
     with_color() do
         for i in 1:n
-            log("animando $(ARCHIVOS[i]).mp4 ($i/$n)")
+            log(L("animando ", "animating ") * "$(ARCHIVOS[i]).mp4 ($i/$n)")
             render_clip(w, i, files[i], imgs, accents; formato, duracion)
         end
     end

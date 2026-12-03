@@ -1,4 +1,4 @@
-const LB_API = "https://api.listenbrainz.org/1"
+lb_api() = get(ENV, "LISTENBRAINZ_API", "https://api.listenbrainz.org/1")
 const FALLBACK_MS = 210_000
 
 struct Listen
@@ -43,15 +43,15 @@ function lb_get(url; tries = 5)
             sleep(max(wait_s, 1))
             continue
         end
-        r.status == 404 && error("ListenBrainz no encontró ese usuario")
-        r.status == 200 || error("ListenBrainz respondió $(r.status)")
+        r.status == 404 && error(L("ListenBrainz no encontró ese usuario", "ListenBrainz could not find that user"))
+        r.status == 200 || error(L("ListenBrainz respondió ", "ListenBrainz answered ") * string(r.status))
         remaining = tryparse(Int, HTTP.header(r, "X-RateLimit-Remaining", ""))
         if remaining !== nothing && remaining <= 1
             sleep(something(tryparse(Int, HTTP.header(r, "X-RateLimit-Reset-In", "")), 1) + 0.2)
         end
         return JSON.parse(String(r.body))
     end
-    error("ListenBrainz no respondió después de $tries intentos")
+    error(L("ListenBrainz no respondió después de $tries intentos", "ListenBrainz did not answer after $tries tries"))
 end
 
 function parse_listen(l)
@@ -75,7 +75,7 @@ function fetch_listens(user, min_ts, max_ts; progress = (n) -> nothing)
     listens = Listen[]
     cursor = max_ts
     while true
-        url = "$LB_API/user/$(HTTP.escapeuri(user))/listens?count=1000&max_ts=$cursor"
+        url = "$(lb_api())/user/$(HTTP.escapeuri(user))/listens?count=1000&max_ts=$cursor"
         page = lb_get(url)["payload"]["listens"]
         isempty(page) && break
         for l in page
@@ -92,7 +92,7 @@ function fetch_listens(user, min_ts, max_ts; progress = (n) -> nothing)
 end
 
 has_listens_before(user, ts) =
-    !isempty(lb_get("$LB_API/user/$(HTTP.escapeuri(user))/listens?count=1&max_ts=$ts")["payload"]["listens"])
+    !isempty(lb_get("$(lb_api())/user/$(HTTP.escapeuri(user))/listens?count=1&max_ts=$ts")["payload"]["listens"])
 
 wikidata_id(url) = (m = match(r"(Q\d+)$", str(url))) === nothing ? "" : m.captures[1]
 
@@ -117,7 +117,7 @@ end
 function fetch_metadata!(cache::Dict{String,RecordingMeta}, mbids; progress = (done, total) -> nothing)
     todo = unique(filter(m -> !isempty(m) && !haskey(cache, m), mbids))
     for (i, chunk) in enumerate(Iterators.partition(todo, 40))
-        url = "$LB_API/metadata/recording/?recording_mbids=$(join(chunk, ','))&inc=artist%20tag%20release"
+        url = "$(lb_api())/metadata/recording/?recording_mbids=$(join(chunk, ','))&inc=artist%20tag%20release"
         resp = lb_get(url)
         for mbid in chunk
             m = get(resp, mbid, nothing)
@@ -180,11 +180,11 @@ function load_year(user, year; tz = 0, refresh = false, metadata = true, log = (
 
     cached = refresh ? nothing : load_listens_cache(lpath)
     listens = if cached !== nothing && (cached.fetched_at >= t1 || now_ts - cached.fetched_at < 3600)
-        log("usando caché de $(length(cached.listens)) escuchas")
+        log(L("usando caché de ", "using cache of ") * string(length(cached.listens)))
         cached.listens
     else
-        log("conectando con api.listenbrainz.org")
-        ls = fetch_listens(user, t0, min(t1, now_ts + 60); progress = n -> log("leyendo escuchas… $n"))
+        log(L("conectando con ", "connecting to ") * lb_api())
+        ls = fetch_listens(user, t0, min(t1, now_ts + 60); progress = n -> log(L("leyendo escuchas… ", "reading listens… ") * string(n)))
         write_json(lpath, Dict("version" => CACHE_VERSION, "fetched_at" => now_ts, "listens" => [listen_dict(l) for l in ls]))
         ls
     end
@@ -193,7 +193,7 @@ function load_year(user, year; tz = 0, refresh = false, metadata = true, log = (
     meta = load_meta_cache(mpath)
     before = length(meta)
     fetch_metadata!(meta, [l.recording_mbid for l in listens];
-                    progress = (d, t) -> log("cruzando metadatos con MusicBrainz… $d/$t"))
+                    progress = (d, t) -> log(L("cruzando metadatos con MusicBrainz… ", "matching metadata with MusicBrainz… ") * "$d/$t"))
     length(meta) > before && write_json(mpath, Dict("version" => CACHE_VERSION,
                                                      "recordings" => Dict(k => meta_dict(v) for (k, v) in meta)))
     listens, meta

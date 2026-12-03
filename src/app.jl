@@ -18,30 +18,68 @@ opciones:
   --sin-color       sin colores ANSI
   --actualizar      ignora la caché y vuelve a descargar
   --demo            datos inventados, sin internet
+  --idioma es|en    idioma de las pantallas (por omisión, el del sistema)
 
 teclas: → / l / espacio / enter = siguiente · ← / h = anterior
         inicio / g = primera · fin / G = última · e = exportar texto
         i = exportar imágenes PNG · q = salir
 """
 
+const HELP = """
+usage: wrapped USER [YEAR] [options]
+
+Your year in music from ListenBrainz, drawn in the terminal.
+
+options:
+  --tz HOURS        time zone offset from UTC (default: the system's)
+  --country NAME    your country, to count what is "made in" home (e.g. Mexico, Germany)
+  --all             print every screen and exit
+  --screen N        print only screen N
+  --export PATH     save every screen (with color) to a file
+  --png DIR         save the screens as PNG images for Instagram
+  --format F        story (1080×1920, default), post (1080×1350) or square (1080×1080)
+  --scale N         multiply the resolution (2 = 2160 px wide)
+  --video DIR       one animated MP4 per screen plus 00-completo.mp4 with all of them
+  --duration S      seconds per screen in the video (default: 5)
+  --width N         window width (default: the terminal's, max. 100)
+  --no-color        no ANSI colors
+  --refresh         ignore the cache and download again
+  --demo            made-up data, no internet
+  --lang es|en      language of the screens (default: the system's)
+
+keys: → / l / space / enter = next · ← / h = previous
+      home / g = first · end / G = last · e = export text
+      i = export PNG images · q = quit
+"""
+
+ayuda() = L(AYUDA, HELP)
+
+const ALIAS = Dict("--country" => "--pais", "--lang" => "--idioma", "--all" => "--todo", "--screen" => "--pantalla",
+                   "--export" => "--exportar", "--width" => "--ancho", "--format" => "--formato", "--scale" => "--escala",
+                   "--duration" => "--duracion", "--no-color" => "--sin-color", "--refresh" => "--actualizar")
+const FORMATO_ALIAS = Dict("story" => "historia", "square" => "cuadrado")
+
+idioma_sistema() = startswith(get(ENV, "LANG", ""), "es") ? :es : :en
+
 system_tz() = round(Int, Dates.value(Dates.now() - Dates.now(Dates.UTC)) / 3_600_000)
 
 function parse_args(args)
-    opts = Dict{String,Any}("tz" => system_tz(), "pais" => "", "year" => year(today()))
+    opts = Dict{String,Any}("tz" => system_tz(), "pais" => "", "year" => year(today()), "idioma" => string(idioma_sistema()))
     pos = String[]
     i = 1
     while i <= length(args)
-        a = args[i]
+        a = get(ALIAS, args[i], args[i])
         if a in ("-h", "--ayuda", "--help")
             opts["ayuda"] = true
         elseif a in ("--todo", "--sin-color", "--actualizar", "--demo")
             opts[a[3:end]] = true
-        elseif a in ("--tz", "--pais", "--pantalla", "--exportar", "--ancho", "--png", "--formato", "--escala", "--video", "--duracion")
-            i == length(args) && error("falta el valor de $a")
+        elseif a in ("--tz", "--pais", "--pantalla", "--exportar", "--ancho", "--png", "--formato", "--escala", "--video",
+                     "--duracion", "--idioma")
+            i == length(args) && error(L("falta el valor de $(args[i])", "missing value for $(args[i])"))
             opts[a[3:end]] = args[i+1]
             i += 1
         elseif startswith(a, "--")
-            error("opción desconocida: $a")
+            error(L("opción desconocida: $a", "unknown option: $a"))
         else
             push!(pos, a)
         end
@@ -51,6 +89,9 @@ function parse_args(args)
     opts["tz"] = tz isa AbstractString ? parse(Int, tz) : tz
     length(pos) >= 1 && (opts["user"] = pos[1])
     length(pos) >= 2 && (opts["year"] = parse(Int, pos[2]))
+    opts["idioma"] in ("es", "en") || error(L("idioma desconocido: $(opts["idioma"]) (usa es o en)",
+                                              "unknown language: $(opts["idioma"]) (use es or en)"))
+    haskey(opts, "formato") && (opts["formato"] = get(FORMATO_ALIAS, opts["formato"], opts["formato"]))
     opts
 end
 
@@ -61,11 +102,11 @@ Descarga lo necesario y calcula el wrapped de `user` en `year`.
 """
 function build(user, year; tz = system_tz(), home = "", refresh = false, log = msg -> nothing)
     listens, meta = load_year(user, year; tz, refresh, log)
-    isempty(listens) && error("$user no tiene escuchas en $year")
+    isempty(listens) && error(L("$user no tiene escuchas en $year", "$user has no listens in $year"))
     t0 = round(Int, datetime2unix(DateTime(year, 1, 1))) - 3600tz
     previous = nothing
     if has_listens_before(user, t0)
-        log("comparando con $(year - 1)")
+        log(L("comparando con $(year - 1)", "comparing with $(year - 1)"))
         prev, _ = load_year(user, year - 1; tz, refresh, log, metadata = false)
         previous = isempty(prev) ? nothing : Set(l.artist for l in prev)
     end
@@ -112,7 +153,7 @@ function interactive(w::Wrapped; width_opt = nothing, formato = "historia", esca
             width = width_opt === nothing ? clamp(cols, 40, 100) : width_opt
             print("\e[H\e[2J")
             print(replace(render_slide(w, i; width, height = rows - 3), "\n" => "\r\n"))
-            hint = isempty(msg) ? "←/→ navegar · e texto · i imágenes · q salir" : msg
+            hint = isempty(msg) ? L("←/→ navegar · e texto · i imágenes · q salir", "←/→ move · e text · i images · q quit") : msg
             print("\r\n", dim(" " * hint))
             msg = ""
             k = read_key(stdin)
@@ -127,12 +168,12 @@ function interactive(w::Wrapped; width_opt = nothing, formato = "historia", esca
             elseif k == 'e'
                 path = abspath("wrapped-$(w.user)-$(w.year).txt")
                 export_all(w, path; width)
-                msg = "guardado en $path  (míralo con: less -R)"
+                msg = L("guardado en $path  (míralo con: less -R)", "saved to $path  (view it with: less -R)")
             elseif k == 'i'
                 dir = abspath("wrapped-$(w.user)-$(w.year)")
-                print("\r\n", dim(" dibujando imágenes…"))
+                print("\r\n", dim(L(" dibujando imágenes…", " drawing images…")))
                 export_png(w, dir; formato, escala)
-                msg = "$(length(SLIDES)) imágenes en $dir"
+                msg = L("$(length(SLIDES)) imágenes en $dir", "$(length(SLIDES)) images in $dir")
             elseif k in ('q', 'Q', :esc, '\x03', '\x04')
                 break
             end
@@ -149,14 +190,16 @@ end
 Punto de entrada de la línea de comandos. Ver `TermWrapped.AYUDA`.
 """
 function (@main)(args = ARGS)
+    IDIOMA[] = idioma_sistema()
     opts = try
         parse_args(args)
     catch e
-        println(stderr, "error: ", sprint(showerror, e), "\n\n", AYUDA)
+        println(stderr, "error: ", sprint(showerror, e), "\n\n", ayuda())
         return 2
     end
+    IDIOMA[] = Symbol(opts["idioma"])
     if get(opts, "ayuda", false) || (!haskey(opts, "user") && !get(opts, "demo", false))
-        print(AYUDA)
+        print(ayuda())
         return get(opts, "ayuda", false) ? 0 : 2
     end
     get(opts, "sin-color", false) && (USE_COLOR[] = false)
@@ -186,13 +229,13 @@ function (@main)(args = ARGS)
         files = export_video(w, opts["video"]; formato, log,
                              duracion = parse(Float64, get(opts, "duracion", string(DURACION))))
         print(stderr, "\r\e[2K")
-        println(length(files), " videos en ", abspath(opts["video"]))
+        println(length(files), L(" videos en ", " videos in "), abspath(opts["video"]))
     elseif haskey(opts, "png")
         files = export_png(w, opts["png"]; formato, escala, log)
         print(stderr, "\r\e[2K")
-        println(length(files), " imágenes en ", abspath(opts["png"]))
+        println(length(files), L(" imágenes en ", " images in "), abspath(opts["png"]))
     elseif haskey(opts, "exportar")
-        println("guardado en ", export_all(w, opts["exportar"]; width))
+        println(L("guardado en ", "saved to "), export_all(w, opts["exportar"]; width))
     elseif haskey(opts, "pantalla")
         println(render_slide(w, clamp(parse(Int, opts["pantalla"]), 1, length(SLIDES)); width))
     elseif get(opts, "todo", false) || !isa(stdin, Base.TTY) || !isa(stdout, Base.TTY)

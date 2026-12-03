@@ -102,7 +102,7 @@ function load_images(w::Wrapped; log = msg -> nothing)
         push!(jobs, "album:$(a[1])|$(a[2])" => () -> cover(get(w.album_release, (a[1], a[2]), "")))
     end
     for (i, (key, job)) in enumerate(jobs)
-        log("descargando portadas y fotos… $i/$(length(jobs))")
+        log(L("descargando portadas y fotos… ", "downloading covers and photos… ") * "$i/$(length(jobs))")
         imgs[key] = job()
     end
     imgs

@@ -113,3 +113,23 @@ end
     @test length(vids) == 14 && all(f -> filesize(f) > 1000, vids)
     @test TermWrapped.initials("Electric Light Orchestra") == "EL"
 end
+
+@testset "inglés" begin
+    TermWrapped.IDIOMA[] = :en
+    try
+        w = compute(demo_data(2026)...; user = "demo", year = 2026, tz = -6, home = "México")
+        @test w.home == "Mexico" && w.home_listens > 0
+        @test peak(w).day in TermWrapped.DIAS_EN
+        USE_COLOR[] = false
+        txt = join((render_slide(w, i; width = 80) for i in eachindex(SLIDES)), '\n')
+        @test occursin("listens-2026.tsv", txt) && occursin("days in a row", txt)
+        @test !occursin("escuchas", txt)
+        o = parse_args(["demo", "--lang", "en", "--format", "story", "--country", "Mexico"])
+        @test o["idioma"] == "en" && o["formato"] == "historia" && o["pais"] == "Mexico"
+    finally
+        TermWrapped.IDIOMA[] = :es
+        USE_COLOR[] = true
+    end
+end
+
+include("api_falsa.jl")

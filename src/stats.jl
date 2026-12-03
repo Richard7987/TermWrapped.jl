@@ -1,6 +1,9 @@
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
                "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 const DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+const MESES_EN = ["January", "February", "March", "April", "May", "June", "July",
+                  "August", "September", "October", "November", "December"]
+const DIAS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 const PAISES = Dict(
     "United States" => "Estados Unidos", "United Kingdom" => "Reino Unido", "Mexico" => "México",
@@ -23,7 +26,9 @@ const PAISES = Dict(
 )
 const UK_PARTES = ("England", "Scotland", "Wales", "Northern Ireland")
 
-pais(area) = area in UK_PARTES ? "Reino Unido" : get(PAISES, area, area)
+const PAISES_EN = Dict(v => k for (k, v) in PAISES)
+
+pais(area) = area in UK_PARTES ? L("Reino Unido", "United Kingdom") : L(get(PAISES, area, area), area)
 
 Base.@kwdef struct Wrapped
     user::String
@@ -86,7 +91,8 @@ del año anterior (o `nothing` si no hay historial).
 """
 function compute(listens::Vector{Listen}, meta::Dict{String,RecordingMeta};
                  user, year, tz = 0, home = "", previous = nothing)
-    home = pais(String(strip(home)))
+    home = String(strip(home))
+    home = pais(get(PAISES_EN, home, home))
     artists = Dict{String,Int}()
     tracks = Dict{Tuple{String,String},Int}()
     albums = Dict{Tuple{String,String},Int}()
@@ -246,7 +252,7 @@ musical_age(w::Wrapped) = w.median_year == 0 ? 0 : w.year - w.median_year + 17
 function peak(w::Wrapped)
     hours = vec(sum(w.clock; dims = 1))
     days = vec(sum(w.clock; dims = 2))
-    (hour = argmax(hours) - 1, day = DIAS[argmax(days)])
+    (hour = argmax(hours) - 1, day = L(DIAS, DIAS_EN)[argmax(days)])
 end
 
 night_share(w::Wrapped) = share(sum(w.clock[:, [23, 24, 1, 2, 3, 4, 5]]), w.listens)
@@ -260,7 +266,7 @@ end
 
 function record_month(w::Wrapped)
     i = argmax(w.months)
-    (index = i, name = MESES[i], listens = w.months[i])
+    (index = i, name = L(MESES, MESES_EN)[i], listens = w.months[i])
 end
 
 share_before(w::Wrapped, y) = share(sum((n for (d, n) in w.decades if d < y); init = 0), w.dated_listens)
@@ -280,24 +286,40 @@ function personality(w::Wrapped)
     s1 = isempty(w.top_artists) ? 0.0 : share(w.top_artists[1].second, w.listens)
     ratio = share(w.n_artists, w.listens)
     title, detail = if s1 >= 0.15
-        "FAN DE HUESO", "$(w.top_artists[1].first) se llevó el $(round(Int, 100s1))% de tu año"
+        L("FAN DE HUESO", "DIE-HARD FAN"),
+        L("$(w.top_artists[1].first) se llevó el $(round(Int, 100s1))% de tu año",
+          "$(w.top_artists[1].first) took $(round(Int, 100s1))% of your year")
     elseif ratio >= 0.12
-        "EXPLORADOR/A", "$(fmt(w.n_artists)) artistas distintos: uno nuevo cada $(round(1 / ratio; digits = 1)) escuchas"
+        L("EXPLORADOR/A", "EXPLORER"),
+        L("$(fmt(w.n_artists)) artistas distintos: uno nuevo cada $(round(1 / ratio; digits = 1)) escuchas",
+          "$(fmt(w.n_artists)) different artists: a new one every $(round(1 / ratio; digits = 1)) listens")
     elseif top10_share(w) >= 0.5
-        "FIEL", "tu top 10 se llevó el $(round(Int, 100top10_share(w)))% de tus escuchas"
+        L("FIEL", "LOYAL"),
+        L("tu top 10 se llevó el $(round(Int, 100top10_share(w)))% de tus escuchas",
+          "your top 10 took $(round(Int, 100top10_share(w)))% of your listens")
     else
-        "EQUILIBRADO/A", "$(fmt(w.n_artists)) artistas, ninguno domina tu año"
+        L("EQUILIBRADO/A", "BALANCED"),
+        L("$(fmt(w.n_artists)) artistas, ninguno domina tu año", "$(fmt(w.n_artists)) artists, none of them rules your year")
     end
 
     badges = Badge[]
     if !isempty(w.top_tracks) && w.top_tracks[1][3] >= 20
-        push!(badges, Badge("EN BUCLE", "\"$(w.top_tracks[1][1])\" sonó $(w.top_tracks[1][3]) veces"))
+        push!(badges, Badge(L("EN BUCLE", "ON REPEAT"), L("\"$(w.top_tracks[1][1])\" sonó $(w.top_tracks[1][3]) veces",
+                                                         "\"$(w.top_tracks[1][1])\" played $(w.top_tracks[1][3]) times")))
     end
     old = share_before(w, 1990)
-    old >= 0.05 && push!(badges, Badge("ARQUEÓLOGO/A", "$(round(Int, 100old))% de lo que escuchaste salió antes de 1990"))
-    night_share(w) >= 0.2 && push!(badges, Badge("NOCTÁMBULO/A", "$(round(Int, 100night_share(w)))% de tus escuchas entre 22:00 y 05:00"))
-    morning_share(w) >= 0.15 && push!(badges, Badge("MADRUGADOR/A", "$(round(Int, 100morning_share(w)))% de tus escuchas entre 05:00 y 09:00"))
-    share_recent(w) >= 0.5 && push!(badges, Badge("AL DÍA", "$(round(Int, 100share_recent(w)))% de tu música es de esta década"))
+    p(x) = round(Int, 100x)
+    old >= 0.05 && push!(badges, Badge(L("ARQUEÓLOGO/A", "ARCHAEOLOGIST"),
+                                       L("$(p(old))% de lo que escuchaste salió antes de 1990", "$(p(old))% of what you played came out before 1990")))
+    night_share(w) >= 0.2 && push!(badges, Badge(L("NOCTÁMBULO/A", "NIGHT OWL"),
+                                                 L("$(p(night_share(w)))% de tus escuchas entre 22:00 y 05:00",
+                                                   "$(p(night_share(w)))% of your listens between 22:00 and 05:00")))
+    morning_share(w) >= 0.15 && push!(badges, Badge(L("MADRUGADOR/A", "EARLY BIRD"),
+                                                    L("$(p(morning_share(w)))% de tus escuchas entre 05:00 y 09:00",
+                                                      "$(p(morning_share(w)))% of your listens between 05:00 and 09:00")))
+    share_recent(w) >= 0.5 && push!(badges, Badge(L("AL DÍA", "UP TO DATE"),
+                                                  L("$(p(share_recent(w)))% de tu música es de esta década",
+                                                    "$(p(share_recent(w)))% of your music is from this decade")))
     title, detail, badges
 end
 
