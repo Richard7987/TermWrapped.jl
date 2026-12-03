@@ -13,8 +13,12 @@ using JSON
 using REPL
 using UnicodePlots
 import Cairo as C
+import ColorTypes
+import FFMPEG_jll
+import JpegTurbo
+import PNGFiles
 
-export main, build, compute, render_slide, render_png, export_png, demo_data, Wrapped
+export main, build, compute, render_slide, render_png, export_png, export_video, load_images, demo_data, Wrapped
 
 include("api.jl")
 include("term.jl")
@@ -22,6 +26,7 @@ include("font.jl")
 include("stats.jl")
 include("slides.jl")
 include("demo.jl")
+include("images.jl")
 include("png.jl")
 include("app.jl")
 

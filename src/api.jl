@@ -9,13 +9,19 @@ struct Listen
     recording_mbid::String
     artist_mbids::Vector{String}
     duration_ms::Int
+    release_mbid::String
 end
+Listen(ts, artist, track, album, rec, amb, ms) = Listen(ts, artist, track, album, rec, amb, ms, "")
 
 struct ArtistMeta
     mbid::String
     name::String
     area::String
+    wikidata::String
 end
+ArtistMeta(mbid, name, area) = ArtistMeta(mbid, name, area, "")
+
+const CACHE_VERSION = 2
 
 struct RecordingMeta
     year::Int
@@ -59,9 +65,10 @@ function parse_listen(l)
         secs = getpath(info, "duration")
         dur = secs isa Number ? round(Int, 1000secs) : 0
     end
+    rel = str(something(getpath(map, "caa_release_mbid"), getpath(map, "release_mbid"), getpath(info, "release_mbid"), ""))
     Listen(Int(l["listened_at"]), str(tm["artist_name"]), str(tm["track_name"]),
            str(something(getpath(tm, "release_name"), "")), rec, String.(collect(mbids)),
-           dur isa Number ? Int(dur) : 0)
+           dur isa Number ? Int(dur) : 0, rel)
 end
 
 function fetch_listens(user, min_ts, max_ts; progress = (n) -> nothing)
@@ -87,6 +94,8 @@ end
 has_listens_before(user, ts) =
     !isempty(lb_get("$LB_API/user/$(HTTP.escapeuri(user))/listens?count=1&max_ts=$ts")["payload"]["listens"])
 
+wikidata_id(url) = (m = match(r"(Q\d+)$", str(url))) === nothing ? "" : m.captures[1]
+
 function parse_recording_meta(m)
     year = something(getpath(m, "release", "year"), 0)
     if year == 0
@@ -94,7 +103,7 @@ function parse_recording_meta(m)
         year = something(tryparse(Int, first(date, 4)), 0)
     end
     len = something(getpath(m, "recording", "length"), 0)
-    artists = ArtistMeta[ArtistMeta(str(a["artist_mbid"]), str(a["name"]), str(get(a, "area", "")))
+    artists = ArtistMeta[ArtistMeta(str(a["artist_mbid"]), str(a["name"]), str(get(a, "area", "")), wikidata_id(getpath(a, "rels", "wikidata")))
                          for a in something(getpath(m, "artist", "artists"), [])]
     genres = Dict{String,Int}()
     for kind in ("recording", "release_group", "artist"), t in something(getpath(m, "tag", kind), [])
@@ -123,13 +132,15 @@ end
 # --- caché en disco ---------------------------------------------------------
 
 listen_dict(l::Listen) = Dict("ts" => l.ts, "artist" => l.artist, "track" => l.track, "album" => l.album,
-                              "rec" => l.recording_mbid, "amb" => l.artist_mbids, "ms" => l.duration_ms)
-listen_from(d) = Listen(d["ts"], d["artist"], d["track"], d["album"], d["rec"], String.(collect(d["amb"])), d["ms"])
+                              "rec" => l.recording_mbid, "amb" => l.artist_mbids, "ms" => l.duration_ms,
+                              "rel" => l.release_mbid)
+listen_from(d) = Listen(d["ts"], d["artist"], d["track"], d["album"], d["rec"], String.(collect(d["amb"])), d["ms"],
+                         String(get(d, "rel", "")))
 
 meta_dict(m::RecordingMeta) = Dict("y" => m.year, "len" => m.length_ms,
-                                   "a" => [[a.mbid, a.name, a.area] for a in m.artists],
+                                   "a" => [[a.mbid, a.name, a.area, a.wikidata] for a in m.artists],
                                    "g" => [[g.first, g.second] for g in m.genres])
-meta_from(d) = RecordingMeta(d["y"], d["len"], [ArtistMeta(a[1], a[2], a[3]) for a in d["a"]],
+meta_from(d) = RecordingMeta(d["y"], d["len"], [ArtistMeta(a[1], a[2], a[3], length(a) >= 4 ? a[4] : "") for a in d["a"]],
                              [String(g[1]) => Int(g[2]) for g in d["g"]])
 
 function write_json(path, obj)
@@ -142,12 +153,15 @@ end
 function load_listens_cache(path)
     isfile(path) || return nothing
     d = JSON.parse(read(path, String))
+    get(d, "version", 1) < CACHE_VERSION && return nothing
     (fetched_at = Int(d["fetched_at"]), listens = [listen_from(x) for x in d["listens"]])
 end
 
 function load_meta_cache(path)
     isfile(path) || return Dict{String,RecordingMeta}()
-    Dict{String,RecordingMeta}(String(k) => meta_from(v) for (k, v) in JSON.parse(read(path, String)))
+    d = JSON.parse(read(path, String))
+    get(d, "version", 1) < CACHE_VERSION && return Dict{String,RecordingMeta}()
+    Dict{String,RecordingMeta}(String(k) => meta_from(v) for (k, v) in d["recordings"])
 end
 
 """
@@ -171,7 +185,7 @@ function load_year(user, year; tz = 0, refresh = false, metadata = true, log = (
     else
         log("conectando con api.listenbrainz.org")
         ls = fetch_listens(user, t0, min(t1, now_ts + 60); progress = n -> log("leyendo escuchas… $n"))
-        write_json(lpath, Dict("fetched_at" => now_ts, "listens" => [listen_dict(l) for l in ls]))
+        write_json(lpath, Dict("version" => CACHE_VERSION, "fetched_at" => now_ts, "listens" => [listen_dict(l) for l in ls]))
         ls
     end
 
@@ -180,6 +194,7 @@ function load_year(user, year; tz = 0, refresh = false, metadata = true, log = (
     before = length(meta)
     fetch_metadata!(meta, [l.recording_mbid for l in listens];
                     progress = (d, t) -> log("cruzando metadatos con MusicBrainz… $d/$t"))
-    length(meta) > before && write_json(mpath, Dict(k => meta_dict(v) for (k, v) in meta))
+    length(meta) > before && write_json(mpath, Dict("version" => CACHE_VERSION,
+                                                     "recordings" => Dict(k => meta_dict(v) for (k, v) in meta)))
     listens, meta
 end

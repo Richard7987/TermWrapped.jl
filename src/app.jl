@@ -12,6 +12,8 @@ opciones:
   --png CARPETA     guarda las 13 pantallas como imágenes PNG para Instagram
   --formato F       historia (1080×1920, por omisión), post (1080×1350) o cuadrado (1080×1080)
   --escala N        multiplica la resolución (2 = 2160 px de ancho)
+  --video CARPETA   un MP4 animado por pantalla y 00-completo.mp4 con todas
+  --duracion S      segundos por pantalla en el video (por omisión: 5)
   --ancho N         ancho de la ventana (por omisión, el de la terminal, máx. 100)
   --sin-color       sin colores ANSI
   --actualizar      ignora la caché y vuelve a descargar
@@ -34,7 +36,7 @@ function parse_args(args)
             opts["ayuda"] = true
         elseif a in ("--todo", "--sin-color", "--actualizar", "--demo")
             opts[a[3:end]] = true
-        elseif a in ("--tz", "--pais", "--pantalla", "--exportar", "--ancho", "--png", "--formato", "--escala")
+        elseif a in ("--tz", "--pais", "--pantalla", "--exportar", "--ancho", "--png", "--formato", "--escala", "--video", "--duracion")
             i == length(args) && error("falta el valor de $a")
             opts[a[3:end]] = args[i+1]
             i += 1
@@ -180,7 +182,12 @@ function main(args = ARGS)
     width = haskey(opts, "ancho") ? parse(Int, opts["ancho"]) : clamp(cols, 40, 100)
     formato = get(opts, "formato", "historia")
     escala = parse(Float64, get(opts, "escala", "1"))
-    if haskey(opts, "png")
+    if haskey(opts, "video")
+        files = export_video(w, opts["video"]; formato, log,
+                             duracion = parse(Float64, get(opts, "duracion", string(DURACION))))
+        print(stderr, "\r\e[2K")
+        println(length(files), " videos en ", abspath(opts["video"]))
+    elseif haskey(opts, "png")
         files = export_png(w, opts["png"]; formato, escala, log)
         print(stderr, "\r\e[2K")
         println(length(files), " imágenes en ", abspath(opts["png"]))

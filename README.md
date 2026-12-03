@@ -47,16 +47,24 @@ w = build("Ale.lili", 2026; tz = -6)
 print(render_slide(w, 3; width = 80))
 ```
 
-## Imágenes para Instagram
+## Imágenes y videos para Instagram
 
 ```sh
 ./bin/wrapped Ale.lili 2026 --png mis-imagenes                  # historias, 1080×1920
 ./bin/wrapped Ale.lili 2026 --png mis-imagenes --formato post   # publicación, 1080×1350
+./bin/wrapped Ale.lili 2026 --video mis-videos                  # MP4 animados, 30 cuadros/s
 ```
 
-Cada imagen dibuja la ventana con Cairo (bordes, botones y barra de estado reales), no una
-captura de pantalla. El texto usa JetBrainsMono Nerd Font si está instalada; si no, DejaVu Sans
-Mono. Las imágenes salen numeradas (`01-inicio.png` … `13-resumen.png`) para subirlas en orden.
+Cada pantalla se dibuja con Cairo pensando en el celular: letra grande, contenido centrado,
+portadas de los discos (Cover Art Archive) y fotos de los artistas (Wikimedia Commons, vía
+Wikidata). Si un artista no tiene foto se usa la portada de su disco más escuchado, y si una
+canción no está identificada en MusicBrainz se muestran sus iniciales.
+
+Con `--video` sale un MP4 por pantalla (para historias) y `00-completo.mp4` con las 13 seguidas
+(para un reel). En la animación el comando se escribe letra por letra, los números cuentan desde
+cero, las barras crecen y los píxeles aparecen en ola. Los PNG son el último cuadro.
+
+Las imágenes descargadas se guardan en `~/.cache/termwrapped/img/`.
 
 ## De dónde sale cada número
 

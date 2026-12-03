@@ -54,6 +54,10 @@ Base.@kwdef struct Wrapped
     home_artists::Int
     previous::Union{Nothing,Set{String}}
     new_artists::Int
+    artist_release::Dict{String,String} = Dict{String,String}()
+    artist_wikidata::Dict{String,String} = Dict{String,String}()
+    track_release::Dict{Tuple{String,String},String} = Dict{Tuple{String,String},String}()
+    album_release::Dict{Tuple{String,String},String} = Dict{Tuple{String,String},String}()
 end
 
 top(d::Dict, n) = first(sort!(collect(d); by = p -> (-p.second, p.first)), n)
@@ -91,15 +95,25 @@ function compute(listens::Vector{Listen}, meta::Dict{String,RecordingMeta};
     ms = 0
     measured = 0
     genre_listens = 0
+    artist_releases = Dict{String,Dict{String,Int}}()
+    artist_wikidata = Dict{String,String}()
+    track_release = Dict{Tuple{String,String},String}()
+    album_release = Dict{Tuple{String,String},String}()
 
     for l in listens
         m = get(meta, l.recording_mbid, nothing)
         artists[l.artist] = get(artists, l.artist, 0) + 1
         key = (l.track, l.artist)
         tracks[key] = get(tracks, key, 0) + 1
+        if !isempty(l.release_mbid)
+            get!(track_release, key, l.release_mbid)
+            rels = get!(Dict{String,Int}, artist_releases, l.artist)
+            rels[l.release_mbid] = get(rels, l.release_mbid, 0) + 1
+        end
         if !isempty(l.album)
             akey = (l.album, l.artist)
             albums[akey] = get(albums, akey, 0) + 1
+            isempty(l.release_mbid) || get!(album_release, akey, l.release_mbid)
         end
 
         dur = l.duration_ms > 0 ? l.duration_ms : m !== nothing && m.length_ms > 0 ? m.length_ms : 0
@@ -116,6 +130,14 @@ function compute(listens::Vector{Listen}, meta::Dict{String,RecordingMeta};
         month_artists[month(t)][l.artist] = get(month_artists[month(t)], l.artist, 0) + 1
 
         m === nothing && continue
+        if !haskey(artist_wikidata, l.artist)
+            for a in m.artists
+                if !isempty(a.wikidata) && (isempty(l.artist_mbids) || a.mbid == l.artist_mbids[1])
+                    artist_wikidata[l.artist] = a.wikidata
+                    break
+                end
+            end
+        end
         if !isempty(m.genres)
             g = m.genres[1].first
             genres[g] = get(genres, g, 0) + 1
@@ -166,7 +188,8 @@ function compute(listens::Vector{Listen}, meta::Dict{String,RecordingMeta};
             countries, home,
             home_listens = get(country_listens, home, 0),
             home_artists = length(get(country_artists, home, Set{String}())),
-            previous, new_artists)
+            previous, new_artists, artist_wikidata, track_release, album_release,
+            artist_release = Dict(a => first(top(r, 1)).first for (a, r) in artist_releases))
 end
 
 # --- cifras derivadas -------------------------------------------------------

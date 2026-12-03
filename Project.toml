@@ -5,17 +5,25 @@ authors = ["Bernal Estrada Alejandro"]
 
 [deps]
 Cairo = "159f3aea-2a34-519c-b102-8c37f9878175"
+ColorTypes = "3da002f7-5984-5a60-b8a6-cbb66c0b333f"
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+FFMPEG_jll = "b22a6f82-2f65-5046-a5b2-351ab43fb4e5"
 HTTP = "cd3eb016-35fb-5094-929b-558a96fad6f3"
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+JpegTurbo = "b835a17e-a41a-41e7-81f0-2f016b05efe0"
+PNGFiles = "f57f5aa1-a3ce-4bc8-8ab9-96f992907883"
 REPL = "3fa0cd96-eef1-5676-8a61-b3b8758bbffb"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 UnicodePlots = "b8865327-cd53-5732-bb35-84acbb429228"
 
 [compat]
 Cairo = "1.1.1"
+ColorTypes = "0.12.5"
+FFMPEG_jll = "9.1.0"
 HTTP = "1"
 JSON = "1"
+JpegTurbo = "0.1.6"
+PNGFiles = "0.4.5"
 REPL = "1.11.0"
 Random = "1.11.0"
 UnicodePlots = "3"
