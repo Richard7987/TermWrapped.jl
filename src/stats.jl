@@ -75,13 +75,14 @@ function primary_country(meta, l)
 end
 
 """
-    compute(listens, meta; user, year, tz, home="México", previous=nothing)
+    compute(listens, meta; user, year, tz, home="", previous=nothing)
 
 Calcula todas las cifras del wrapped. `previous` es el conjunto de artistas
 del año anterior (o `nothing` si no hay historial).
 """
 function compute(listens::Vector{Listen}, meta::Dict{String,RecordingMeta};
-                 user, year, tz = 0, home = "México", previous = nothing)
+                 user, year, tz = 0, home = "", previous = nothing)
+    home = pais(String(strip(home)))
     artists = Dict{String,Int}()
     tracks = Dict{Tuple{String,String},Int}()
     albums = Dict{Tuple{String,String},Int}()

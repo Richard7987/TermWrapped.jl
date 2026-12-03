@@ -788,7 +788,7 @@ end
 """
     export_png(w, dir; formato="historia", escala=1, imgs=nothing) -> Vector{String}
 
-Guarda las 13 diapositivas como PNG. Si `imgs` es `nothing`, descarga portadas y fotos.
+Guarda todas las diapositivas como PNG. Si `imgs` es `nothing`, descarga portadas y fotos.
 """
 function export_png(w::Wrapped, dir; formato = "historia", escala = 1, imgs = nothing, log = msg -> nothing)
     imgs = imgs === nothing ? load_images(w; log) : imgs

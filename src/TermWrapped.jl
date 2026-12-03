@@ -18,7 +18,7 @@ import FFMPEG_jll
 import JpegTurbo
 import PNGFiles
 
-export main, build, compute, render_slide, render_png, export_png, export_video, load_images, demo_data, Wrapped
+export build, compute, render_slide, render_png, export_png, export_video, load_images, demo_data, Wrapped
 
 include("api.jl")
 include("term.jl")

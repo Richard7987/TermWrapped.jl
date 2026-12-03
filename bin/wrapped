@@ -1,5 +1,6 @@
 #!/usr/bin/env -S julia --startup-file=no --color=yes
 import Pkg
 Pkg.activate(joinpath(@__DIR__, ".."); io = devnull)
+isfile(joinpath(@__DIR__, "..", "Manifest.toml")) || Pkg.instantiate()
 using TermWrapped
 exit(TermWrapped.main(ARGS))

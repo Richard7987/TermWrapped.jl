@@ -54,7 +54,7 @@ const META_JSON = """
         wed19 = round(Int, datetime2unix(DateTime(2026, 4, 1, 19, 30)))
         listens = vcat([Listen(wed19 + 6 * 3600 + i, "A", "Uno", "Disco", "r1", ["a"], 0) for i in 1:3],
                        [Listen(wed19 + 6 * 3600 + 86400, "B", "Dos", "", "r2", ["b"], 0)])
-        w = compute(listens, meta; user = "x", year = 2026, tz = -6)
+        w = compute(listens, meta; user = "x", year = 2026, tz = -6, home = "Mexico")
         @test w.listens == 4
         @test w.top_artists[1] == ("A" => 3)
         @test w.n_albums == 1

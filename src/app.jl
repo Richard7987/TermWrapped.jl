@@ -5,11 +5,11 @@ Tu año en música desde ListenBrainz, dibujado en la terminal.
 
 opciones:
   --tz HORAS        zona horaria respecto a UTC (por omisión, la del sistema)
-  --pais NOMBRE     país para "hecho en …" (por omisión: México)
+  --pais NOMBRE     tu país, para contar lo "hecho en" casa (ej. México, Argentina)
   --todo            imprime todas las pantallas seguidas y termina
   --pantalla N      imprime solo la pantalla N
   --exportar RUTA   guarda todas las pantallas (con color) en un archivo
-  --png CARPETA     guarda las 13 pantallas como imágenes PNG para Instagram
+  --png CARPETA     guarda las pantallas como imágenes PNG para Instagram
   --formato F       historia (1080×1920, por omisión), post (1080×1350) o cuadrado (1080×1080)
   --escala N        multiplica la resolución (2 = 2160 px de ancho)
   --video CARPETA   un MP4 animado por pantalla y 00-completo.mp4 con todas
@@ -27,7 +27,7 @@ teclas: → / l / espacio / enter = siguiente · ← / h = anterior
 system_tz() = round(Int, Dates.value(Dates.now() - Dates.now(Dates.UTC)) / 3_600_000)
 
 function parse_args(args)
-    opts = Dict{String,Any}("tz" => system_tz(), "pais" => "México", "year" => year(today()))
+    opts = Dict{String,Any}("tz" => system_tz(), "pais" => "", "year" => year(today()))
     pos = String[]
     i = 1
     while i <= length(args)
@@ -59,7 +59,7 @@ end
 
 Descarga lo necesario y calcula el wrapped de `user` en `year`.
 """
-function build(user, year; tz = system_tz(), home = "México", refresh = false, log = msg -> nothing)
+function build(user, year; tz = system_tz(), home = "", refresh = false, log = msg -> nothing)
     listens, meta = load_year(user, year; tz, refresh, log)
     isempty(listens) && error("$user no tiene escuchas en $year")
     t0 = round(Int, datetime2unix(DateTime(year, 1, 1))) - 3600tz
@@ -132,7 +132,7 @@ function interactive(w::Wrapped; width_opt = nothing, formato = "historia", esca
                 dir = abspath("wrapped-$(w.user)-$(w.year)")
                 print("\r\n", dim(" dibujando imágenes…"))
                 export_png(w, dir; formato, escala)
-                msg = "13 imágenes en $dir"
+                msg = "$(length(SLIDES)) imágenes en $dir"
             elseif k in ('q', 'Q', :esc, '\x03', '\x04')
                 break
             end
@@ -148,7 +148,7 @@ end
 
 Punto de entrada de la línea de comandos. Ver `TermWrapped.AYUDA`.
 """
-function main(args = ARGS)
+function (@main)(args = ARGS)
     opts = try
         parse_args(args)
     catch e
