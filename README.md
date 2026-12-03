@@ -3,6 +3,15 @@
 Tu año en música desde [ListenBrainz](https://listenbrainz.org), en la terminal, en imágenes y en
 videos para Instagram.
 
+<p align="center">
+  <img src="docs/wrapped.gif" width="270" alt="Video con todas las pantallas">
+</p>
+
+![Las 13 pantallas en formato de historia](docs/pantallas.png)
+
+Hechas con `wrapped --demo` (datos inventados). El video completo en calidad original:
+[docs/wrapped.mp4](docs/wrapped.mp4).
+
 ## Instalar
 
 Necesitas [Julia](https://julialang.org/downloads/) 1.12 o más nueva y una cuenta de ListenBrainz
