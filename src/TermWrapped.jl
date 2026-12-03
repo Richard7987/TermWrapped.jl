@@ -1,0 +1,26 @@
+"""
+    TermWrapped
+
+Tu año en música desde ListenBrainz, en la terminal. Las gráficas usan
+UnicodePlots; los datos vienen de la API pública de ListenBrainz y los
+metadatos (géneros, país, año) de MusicBrainz a través de ella.
+"""
+module TermWrapped
+
+using Dates
+using HTTP
+using JSON
+using REPL
+using UnicodePlots
+
+export main, build, compute, render_slide, demo_data, Wrapped
+
+include("api.jl")
+include("term.jl")
+include("font.jl")
+include("stats.jl")
+include("slides.jl")
+include("demo.jl")
+include("app.jl")
+
+end

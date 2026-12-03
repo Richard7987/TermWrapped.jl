@@ -1,0 +1,5 @@
+#!/usr/bin/env -S julia --startup-file=no --color=yes
+import Pkg
+Pkg.activate(joinpath(@__DIR__, ".."); io = devnull)
+using TermWrapped
+exit(TermWrapped.main(ARGS))
