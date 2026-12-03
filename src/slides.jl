@@ -130,7 +130,7 @@ function slide_age(w::Wrapped, cw)
 end
 
 function clock_grid(w::Wrapped, cw)
-    cell = cw >= 56 ? 2 : 1
+    cell = cw >= 51 ? 2 : 1
     scale = [BG_CELL, MUTED, BLUE, PURPLE, RED]
     nz = sort!(filter(>(0), vec(w.clock)))
     cuts = isempty(nz) ? [0, 0, 0] : [nz[clamp(round(Int, q * length(nz)), 1, length(nz))] for q in (0.5, 0.8, 0.95)]
@@ -291,15 +291,24 @@ const SLIDES = [
 
 Dibuja la diapositiva `i` dentro de la ventana de terminal falsa.
 """
+slide_command(w::Wrapped, s::Slide) =
+    replace(s.cmd, "{user}" => w.user, "{year}" => w.year, "{tz}" => (w.tz >= 0 ? "+$(w.tz)" : string(w.tz)))
+slide_title(w::Wrapped, s::Slide) = "$(lowercase(w.user))@listenbrainz: ~/wrapped/$(w.year) — $(s.key)"
+status_text(w::Wrapped) = "datos hasta $(Dates.format(w.until, "dd-mm-yyyy")) · $(w.year)"
+
+"""Renglones de la diapositiva `i` (prompt incluido) con ancho `cw`."""
+function slide_body(w::Wrapped, i, cw)
+    s = SLIDES[i]
+    [truncate_v(prompt(w) * slide_command(w, s), cw), ""], [truncate_v(l, cw) for l in s.render(w, cw)]
+end
+
 function render_slide(w::Wrapped, i; width = 80, height = 0)
     s = SLIDES[i]
     n = length(SLIDES)
     a = s.accent
     inner = width - 2
     cw = inner - 4
-    cmd = replace(s.cmd, "{user}" => w.user, "{year}" => w.year, "{tz}" => (w.tz >= 0 ? "+$(w.tz)" : string(w.tz)))
-    body = [truncate_v(prompt(w) * cmd, cw), ""]
-    content = [truncate_v(l, cw) for l in s.render(w, cw)]
+    body, content = slide_body(w, i, cw)
     fixed = 6 + length(body)
     pad = height > 0 ? max(0, height - fixed - length(content)) : 0
     append!(body, fill("", pad ÷ 2), content, fill("", pad - pad ÷ 2))
@@ -308,7 +317,7 @@ function render_slide(w::Wrapped, i; width = 80, height = 0)
     left = dim("// $(w.user) · wrapped $(w.year)")
     right = dim(lpad(i, 2, '0') * "/" * string(n))
     push!(out, left * " "^max(1, width - vwidth(left) - vwidth(right)) * right)
-    title = "$(lowercase(w.user))@listenbrainz: ~/wrapped/$(w.year) — $(s.key)"
+    title = slide_title(w, s)
     dots = paint("●", RED) * " " * paint("●", YELLOW) * " " * paint("●", GREEN)
     push!(out, paint("╭" * "─"^inner * "╮", a))
     push!(out, paint("│", a) * " " * dots * rpad_v(center_v(dim(truncate(title, inner - 10)), inner - 6), inner - 6) * paint("│", a))
@@ -318,7 +327,7 @@ function render_slide(w::Wrapped, i; width = 80, height = 0)
     end
     chip = USE_COLOR[] ? "\e[1;48;2;$(a[1]);$(a[2]);$(a[3])m\e[38;2;26;27;38m wrapped \e[0m" : "[wrapped]"
     status_l = " " * chip * " " * paint(s.key, FG)
-    status_r = dim("datos hasta $(Dates.format(w.until, "dd-mm-yyyy")) · $(w.year) ")
+    status_r = dim(status_text(w) * " ")
     if vwidth(status_l) + vwidth(status_r) + 1 > inner
         status_r = dim("$(w.year) ")
     end

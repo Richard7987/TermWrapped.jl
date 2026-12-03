@@ -19,6 +19,7 @@ julia --project=. -e 'using Pkg; Pkg.instantiate()'   # solo la primera vez
 | `←` `h` | anterior |
 | `g` / `G` | primera / última |
 | `e` | guarda todas las pantallas en `wrapped-USUARIO-AÑO.txt` (míralo con `less -R`) |
+| `i` | guarda las 13 pantallas como PNG en `wrapped-USUARIO-AÑO/` |
 | `q` | salir |
 
 Opciones:
@@ -29,6 +30,9 @@ Opciones:
 --todo            imprime todas las pantallas seguidas y termina
 --pantalla N      imprime solo la pantalla N
 --exportar RUTA   guarda todas las pantallas (con color) en un archivo
+--png CARPETA     guarda las 13 pantallas como imágenes PNG para Instagram
+--formato F       historia (1080×1920, por omisión), post (1080×1350) o cuadrado (1080×1080)
+--escala N        multiplica la resolución (2 = 2160 px de ancho)
 --ancho N         ancho de la ventana (por omisión, el de la terminal, máx. 100)
 --sin-color       sin colores ANSI
 --actualizar      ignora la caché y vuelve a descargar
@@ -42,6 +46,17 @@ using TermWrapped
 w = build("Ale.lili", 2026; tz = -6)
 print(render_slide(w, 3; width = 80))
 ```
+
+## Imágenes para Instagram
+
+```sh
+./bin/wrapped Ale.lili 2026 --png mis-imagenes                  # historias, 1080×1920
+./bin/wrapped Ale.lili 2026 --png mis-imagenes --formato post   # publicación, 1080×1350
+```
+
+Cada imagen dibuja la ventana con Cairo (bordes, botones y barra de estado reales), no una
+captura de pantalla. El texto usa JetBrainsMono Nerd Font si está instalada; si no, DejaVu Sans
+Mono. Las imágenes salen numeradas (`01-inicio.png` … `13-resumen.png`) para subirlas en orden.
 
 ## De dónde sale cada número
 

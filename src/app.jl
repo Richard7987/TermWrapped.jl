@@ -9,13 +9,17 @@ opciones:
   --todo            imprime todas las pantallas seguidas y termina
   --pantalla N      imprime solo la pantalla N
   --exportar RUTA   guarda todas las pantallas (con color) en un archivo
+  --png CARPETA     guarda las 13 pantallas como imágenes PNG para Instagram
+  --formato F       historia (1080×1920, por omisión), post (1080×1350) o cuadrado (1080×1080)
+  --escala N        multiplica la resolución (2 = 2160 px de ancho)
   --ancho N         ancho de la ventana (por omisión, el de la terminal, máx. 100)
   --sin-color       sin colores ANSI
   --actualizar      ignora la caché y vuelve a descargar
   --demo            datos inventados, sin internet
 
 teclas: → / l / espacio / enter = siguiente · ← / h = anterior
-        inicio / g = primera · fin / G = última · e = exportar · q = salir
+        inicio / g = primera · fin / G = última · e = exportar texto
+        i = exportar imágenes PNG · q = salir
 """
 
 system_tz() = round(Int, Dates.value(Dates.now() - Dates.now(Dates.UTC)) / 3_600_000)
@@ -30,7 +34,7 @@ function parse_args(args)
             opts["ayuda"] = true
         elseif a in ("--todo", "--sin-color", "--actualizar", "--demo")
             opts[a[3:end]] = true
-        elseif a in ("--tz", "--pais", "--pantalla", "--exportar", "--ancho")
+        elseif a in ("--tz", "--pais", "--pantalla", "--exportar", "--ancho", "--png", "--formato", "--escala")
             i == length(args) && error("falta el valor de $a")
             opts[a[3:end]] = args[i+1]
             i += 1
@@ -94,7 +98,7 @@ function read_key(io)
     :unknown
 end
 
-function interactive(w::Wrapped; width_opt = nothing)
+function interactive(w::Wrapped; width_opt = nothing, formato = "historia", escala = 1)
     term = REPL.Terminals.TTYTerminal(get(ENV, "TERM", "xterm"), stdin, stdout, stderr)
     REPL.Terminals.raw!(term, true)
     print("\e[?1049h\e[?25l")
@@ -106,7 +110,7 @@ function interactive(w::Wrapped; width_opt = nothing)
             width = width_opt === nothing ? clamp(cols, 40, 100) : width_opt
             print("\e[H\e[2J")
             print(replace(render_slide(w, i; width, height = rows - 3), "\n" => "\r\n"))
-            hint = isempty(msg) ? "←/→ navegar · e exportar · q salir" : msg
+            hint = isempty(msg) ? "←/→ navegar · e texto · i imágenes · q salir" : msg
             print("\r\n", dim(" " * hint))
             msg = ""
             k = read_key(stdin)
@@ -122,6 +126,11 @@ function interactive(w::Wrapped; width_opt = nothing)
                 path = abspath("wrapped-$(w.user)-$(w.year).txt")
                 export_all(w, path; width)
                 msg = "guardado en $path  (míralo con: less -R)"
+            elseif k == 'i'
+                dir = abspath("wrapped-$(w.user)-$(w.year)")
+                print("\r\n", dim(" dibujando imágenes…"))
+                export_png(w, dir; formato, escala)
+                msg = "13 imágenes en $dir"
             elseif k in ('q', 'Q', :esc, '\x03', '\x04')
                 break
             end
@@ -169,7 +178,13 @@ function main(args = ARGS)
 
     cols = displaysize(stdout)[2]
     width = haskey(opts, "ancho") ? parse(Int, opts["ancho"]) : clamp(cols, 40, 100)
-    if haskey(opts, "exportar")
+    formato = get(opts, "formato", "historia")
+    escala = parse(Float64, get(opts, "escala", "1"))
+    if haskey(opts, "png")
+        files = export_png(w, opts["png"]; formato, escala, log)
+        print(stderr, "\r\e[2K")
+        println(length(files), " imágenes en ", abspath(opts["png"]))
+    elseif haskey(opts, "exportar")
         println("guardado en ", export_all(w, opts["exportar"]; width))
     elseif haskey(opts, "pantalla")
         println(render_slide(w, clamp(parse(Int, opts["pantalla"]), 1, length(SLIDES)); width))
@@ -178,7 +193,7 @@ function main(args = ARGS)
             println(render_slide(w, i; width), "\n")
         end
     else
-        interactive(w; width_opt = haskey(opts, "ancho") ? width : nothing)
+        interactive(w; width_opt = haskey(opts, "ancho") ? width : nothing, formato, escala)
     end
     0
 end

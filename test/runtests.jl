@@ -95,3 +95,20 @@ const META_JSON = """
         @test read_key(IOBuffer("\e")) == :esc
     end
 end
+
+@testset "imágenes PNG" begin
+    listens, meta = demo_data(2026)
+    w = compute(listens, meta; user = "demo", year = 2026, tz = -6)
+    dir = mktempdir()
+    pngsize(f) = open(io -> (skip(io, 16); (Int(ntoh(read(io, UInt32))), Int(ntoh(read(io, UInt32))))), f)
+    for (formato, tamaño) in TermWrapped.FORMATOS
+        files = export_png(w, joinpath(dir, formato); formato)
+        @test length(files) == 13
+        @test all(f -> pngsize(f) == tamaño, files)
+    end
+    f = render_png(w, 1, joinpath(dir, "x2.png"); escala = 2)
+    @test pngsize(f) == (2160, 3840)
+    @test_throws ErrorException render_png(w, 1, joinpath(dir, "y.png"); formato = "panorama")
+    c = TermWrapped.cells("\e[1;38;2;1;2;3mA\e[0mB")
+    @test c[1].fg == (1, 2, 3) && c[1].bold && !c[2].bold
+end

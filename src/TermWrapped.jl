@@ -12,8 +12,9 @@ using HTTP
 using JSON
 using REPL
 using UnicodePlots
+import Cairo as C
 
-export main, build, compute, render_slide, demo_data, Wrapped
+export main, build, compute, render_slide, render_png, export_png, demo_data, Wrapped
 
 include("api.jl")
 include("term.jl")
@@ -21,6 +22,7 @@ include("font.jl")
 include("stats.jl")
 include("slides.jl")
 include("demo.jl")
+include("png.jl")
 include("app.jl")
 
 end
