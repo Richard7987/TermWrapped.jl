@@ -1,20 +1,18 @@
 const RGB = NTuple{3,Int}
 
-const FG = (192, 202, 245)
-const DIM = (86, 95, 137)
-const MUTED = (78, 88, 128)
-const SHADOW = (48, 53, 78)
-const BG_CELL = (40, 44, 60)
-const GREEN = (158, 206, 106)
-const PURPLE = (187, 154, 247)
-const BLUE = (122, 162, 247)
-const CYAN = (125, 207, 255)
-const YELLOW = (224, 175, 104)
-const ORANGE = (255, 158, 100)
-const RED = (247, 118, 142)
-const LAVENDER = (192, 202, 245)
-const PALETTE = [RED, GREEN, YELLOW, BLUE, PURPLE, CYAN, ORANGE, LAVENDER]
-
+const FG = (232, 230, 225)
+const DIM = (122, 122, 118)
+const MUTED = (70, 70, 66)
+const SHADOW = (40, 40, 38)
+const BG_CELL = (36, 36, 34)
+const GREEN = (132, 196, 96)
+const PURPLE = (178, 132, 224)
+const BLUE = (96, 150, 230)
+const CYAN = (86, 188, 206)
+const YELLOW = (232, 180, 64)
+const ORANGE = (236, 124, 56)
+const RED = (226, 72, 64)
+const PALETTE = [RED, GREEN, YELLOW, BLUE, PURPLE, CYAN, ORANGE, FG]
 const USE_COLOR = Ref(true)
 
 function paint(s, c::RGB; bold = false)
@@ -61,3 +59,4 @@ function plot_lines(p)
     end
     String.(lines)
 end
+

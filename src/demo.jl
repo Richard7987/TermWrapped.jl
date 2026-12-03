@@ -15,6 +15,11 @@ const DEMO_ARTISTS = [
     ("Static Orchard", "United States", 1993, ["grunge", "rock"]),
 ]
 
+const DEMO_ALBUMS = ["Horizonte", "Second Light", "Tarde larga", "Paper Planes", "Kaze", "Nocturno", "Ruido blanco"]
+const DEMO_TITLES = ["Luz de neón", "Northbound", "Paper Moon", "Hikari", "La pollera", "Slow Burn",
+                     "Kalt", "Marea", "Orbit Decay", "Cenzontle", "Driftwood", "Static", "Verano 98",
+                     "Glass House", "Hoshi", "Río abajo", "Afterglow", "Monochrome", "Cumbia del sur", "Low Light"]
+
 """
     demo_data(year; seed=2026) -> (listens, meta)
 
@@ -34,10 +39,11 @@ function demo_data(year; seed = 2026, n = 2400)
         song = 1 + floor(Int, randexp(rng) * 2.5)
         rec = "demo-$ai-$song"
         hour_bias = rand(rng) < 0.7 ? 17 + rand(rng, 0:5) : rand(rng, 0:23)
-        day = floor(Int, rand(rng) * span / 86400)
+        start = ai > 8 ? 30 * (ai - 8) : 0
+day = start + floor(Int, rand(rng) * (span / 86400 - start))
         ts = round(Int, t0 + 86400day + 3600(hour_bias + 6) + rand(rng, 0:3599))
-        album = "Álbum $(1 + song % 3)"
-        push!(listens, Listen(ts, name, "Canción $song", album, rec, ["demo-artist-$ai"],
+        album = DEMO_ALBUMS[(2ai + song % 3) % length(DEMO_ALBUMS) + 1]
+        push!(listens, Listen(ts, name, DEMO_TITLES[(3ai + song) % length(DEMO_TITLES) + 1], album, rec, ["demo-artist-$ai"],
                               rand(rng) < 0.85 ? 150_000 + rand(rng, 0:120_000) : 0))
         get!(meta, rec) do
             RecordingMeta(debut + song % 6, 200_000, [ArtistMeta("demo-artist-$ai", name, area)],

@@ -58,6 +58,10 @@ Base.@kwdef struct Wrapped
     artist_wikidata::Dict{String,String} = Dict{String,String}()
     track_release::Dict{Tuple{String,String},String} = Dict{Tuple{String,String},String}()
     album_release::Dict{Tuple{String,String},String} = Dict{Tuple{String,String},String}()
+    first_listen::Tuple{DateTime,String,String} = (DateTime(0), "", "")
+    streak::Tuple{Int,Date,Date} = (0, Date(0), Date(0))
+    obsession::Tuple{String,String,Date,Int} = ("", "", Date(0), 0)
+    discoveries::Vector{Tuple{String,Date,Int}} = Tuple{String,Date,Int}[]
 end
 
 top(d::Dict, n) = first(sort!(collect(d); by = p -> (-p.second, p.first)), n)
@@ -169,7 +173,8 @@ function compute(listens::Vector{Listen}, meta::Dict{String,RecordingMeta};
         end
     end
 
-    countries = sort!([(c, n, length(country_artists[c])) for (c, n) in country_listens];
+    dates = calendar_facts(listens, tz, previous)
+countries = sort!([(c, n, length(country_artists[c])) for (c, n) in country_listens];
                       by = x -> (-x[2], x[1]))
     until = isempty(listens) ? Date(year, 1, 1) : Date(localtime(maximum(l.ts for l in listens), tz))
     new_artists = previous === nothing ? length(artists) : count(a -> a ∉ previous, keys(artists))
@@ -190,7 +195,48 @@ function compute(listens::Vector{Listen}, meta::Dict{String,RecordingMeta};
             home_listens = get(country_listens, home, 0),
             home_artists = length(get(country_artists, home, Set{String}())),
             previous, new_artists, artist_wikidata, track_release, album_release,
-            artist_release = Dict(a => first(top(r, 1)).first for (a, r) in artist_releases))
+            artist_release = Dict(a => first(top(r, 1)).first for (a, r) in artist_releases),
+            dates...)
+end
+
+"""
+Datos con fecha: primera escucha, racha de días seguidos, la canción que más
+sonó en un solo día y los artistas descubiertos este año que se quedaron
+(con escuchas en al menos tres meses distintos).
+"""
+function calendar_facts(listens, tz, previous)
+    isempty(listens) && return (;)
+    sorted = sort(listens; by = l -> l.ts)
+    f = sorted[1]
+    day0 = Date(localtime(f.ts, tz))
+    days = Set{Date}()
+    per_day = Dict{Tuple{Date,String,String},Int}()
+    first_seen = Dict{String,Date}()
+    artist_months = Dict{String,Set{Int}}()
+    artist_n = Dict{String,Int}()
+    for l in sorted
+        d = Date(localtime(l.ts, tz))
+        push!(days, d)
+        k = (d, l.track, l.artist)
+        per_day[k] = get(per_day, k, 0) + 1
+        get!(first_seen, l.artist, d)
+        push!(get!(Set{Int}, artist_months, l.artist), month(d))
+        artist_n[l.artist] = get(artist_n, l.artist, 0) + 1
+    end
+    ds = sort!(collect(days))
+    best = (1, ds[1], ds[1])
+    start = ds[1]
+    for i in 2:length(ds)
+        ds[i] - ds[i-1] == Day(1) || (start = ds[i])
+        n = Dates.value(ds[i] - start) + 1
+        n > best[1] && (best = (n, start, ds[i]))
+    end
+    (od, ot, oa), on = first(sort!(collect(per_day); by = p -> (-p.second, p.first)))
+    isnew(a) = previous === nothing ? first_seen[a] > day0 + Day(30) : a ∉ previous
+    found = [(a, first_seen[a], n) for (a, n) in artist_n if isnew(a) && length(artist_months[a]) >= 3]
+    sort!(found; by = x -> (-x[3], x[1]))
+    (first_listen = (localtime(f.ts, tz), f.track, f.artist), streak = best,
+     obsession = (ot, oa, od, on), discoveries = first(found, 5))
 end
 
 # --- cifras derivadas -------------------------------------------------------
@@ -206,6 +252,11 @@ end
 night_share(w::Wrapped) = share(sum(w.clock[:, [23, 24, 1, 2, 3, 4, 5]]), w.listens)
 morning_share(w::Wrapped) = share(sum(w.clock[:, 6:9]), w.listens)
 top10_share(w::Wrapped) = share(sum(last.(w.top_artists); init = 0), w.listens)
+
+function active_months(w::Wrapped)
+    nz = findall(>(0), w.months)
+    isempty(nz) ? (1:12) : (first(nz):last(nz))
+end
 
 function record_month(w::Wrapped)
     i = argmax(w.months)
