@@ -1,56 +1,56 @@
 # TermWrapped.jl
 
-Tu año en música desde [ListenBrainz](https://listenbrainz.org): en la terminal, en imágenes y en
-videos para Instagram. En español o en inglés.
+Your year in music from [ListenBrainz](https://listenbrainz.org): in the terminal, as images and as
+videos for Instagram. In English or Spanish.
 
 <p align="center">
-  <img src="docs/wrapped.gif" width="270" alt="Video con todas las pantallas">
+  <img src="docs/wrapped.gif" width="270" alt="Video with every screen">
 </p>
 
-![Las 13 pantallas en formato de historia](docs/pantallas.png)
+![The 13 screens in story format](docs/screens.png)
 
-Hechas con `wrapped --demo` (datos inventados). Con una cuenta real, cada pantalla toma su color
-de las portadas y fotos de lo que escuchaste. Video completo: [docs/wrapped.mp4](docs/wrapped.mp4).
+Made with `wrapped --demo` (made-up data). With a real account, each screen takes its color from
+the covers and photos of what you listened to. Full video: [docs/wrapped.mp4](docs/wrapped.mp4).
 
-## Instalar
+## Install
 
-Necesitas [Julia](https://julialang.org/downloads/) 1.12 o más nueva y una cuenta de ListenBrainz
-con escuchas. No hace falta token: los datos son públicos.
+You need [Julia](https://julialang.org/downloads/) 1.12 or newer and a ListenBrainz account with
+listens. No token needed: the data is public.
 
 ```sh
 julia -e 'using Pkg; Pkg.Apps.add(url="https://github.com/Richard7987/TermWrapped.jl")'
 ```
 
-Esto deja el comando `wrapped` en `~/.julia/bin` (agrégalo a tu `PATH`).
+This puts the `wrapped` command in `~/.julia/bin` (add it to your `PATH`).
 
-## Usar
-
-```sh
-wrapped TU_USUARIO                      # año en curso, navega con ← →
-wrapped TU_USUARIO 2025 --pais México   # otro año, y cuenta lo "hecho en" tu país
-wrapped TU_USUARIO --png imagenes       # PNG 1080×1920 para historias
-wrapped TU_USUARIO --video videos       # MP4 animados por pantalla y uno completo
-wrapped --demo                          # datos inventados, sin internet
-```
-
-`wrapped --ayuda` muestra todas las opciones (`--formato post`, `--tz`, `--escala 2`, `--idioma en`, …).
-
-## Datos
-
-Escuchas de ListenBrainz; géneros, país, año y portadas de MusicBrainz, Cover Art Archive y
-Wikidata. Todo se guarda en `~/.cache/termwrapped/`.
-
-## English
+## Use
 
 ```sh
-wrapped YOUR_USER --lang en                    # terminal
-wrapped YOUR_USER --lang en --png images       # Instagram stories, 1080×1920
-wrapped YOUR_USER --lang en --video videos     # animated MP4s
+wrapped YOUR_USER                         # current year, move with ← →
+wrapped YOUR_USER 2025 --country Mexico   # another year, and count what was "made in" your country
+wrapped YOUR_USER --png images            # 1080×1920 PNGs for stories
+wrapped YOUR_USER --video videos          # one animated MP4 per screen and a full one
+wrapped --demo                            # made-up data, no internet
 ```
 
-The language follows `LANG` by default. `wrapped --lang en --help` lists every option.
+`wrapped --help` lists every option (`--format post`, `--tz`, `--scale 2`, `--lang es`, …).
+The language follows `LANG` by default.
 
-## Desarrollo
+## Data
+
+Listens from ListenBrainz; genres, country, year and covers from MusicBrainz, Cover Art Archive
+and Wikidata. Everything is cached in `~/.cache/termwrapped/`.
+
+## Español
+
+```sh
+wrapped TU_USUARIO --idioma es --pais México
+wrapped TU_USUARIO --idioma es --png imagenes
+```
+
+`wrapped --idioma es --ayuda` muestra todas las opciones.
+
+## Development
 
 ```sh
 git clone https://github.com/Richard7987/TermWrapped.jl && cd TermWrapped.jl
@@ -58,4 +58,4 @@ git clone https://github.com/Richard7987/TermWrapped.jl && cd TermWrapped.jl
 julia --project=. -e 'using Pkg; Pkg.test()'
 ```
 
-Licencia MIT.
+MIT license.
